@@ -5,8 +5,11 @@ import payload from "./fixtures/payload.json";
 const STORED = JSON.stringify(payload);
 const BASE = "https://api.marcopisco.com";
 
-function env(value: string | null = STORED, failing = false) {
+const ORIGINS = "https://marcopisco.com,https://www.marcopisco.com";
+
+function env(value: string | null = STORED, failing = false, origins: string = ORIGINS) {
   return {
+    ALLOWED_ORIGINS: origins,
     STATS: {
       async get() {
         if (failing) throw new Error("kv exploded at secret/path.ts:42");
@@ -93,6 +96,43 @@ describe("GET /wakatime", () => {
     const text = await res.text();
     expect(text).not.toContain("exploded");
     expect(text).not.toContain(".ts");
+  });
+});
+
+describe("ALLOWED_ORIGINS variable", () => {
+  const withOrigins = (origins: string) => env(STORED, false, origins);
+  const get = (origin: string, e: ReturnType<typeof env>) =>
+    call("/wakatime", { headers: { Origin: origin } }, e);
+
+  test("a listed origin is echoed", async () => {
+    const res = await get("https://example.org", withOrigins("https://example.org"));
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://example.org");
+  });
+
+  test("an origin not in the list gets no ACAO", async () => {
+    const res = await get("https://marcopisco.com", withOrigins("https://example.org"));
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(res.headers.get("Vary")).toBe("Origin");
+  });
+
+  test("whitespace and empty entries in the list are tolerated", async () => {
+    const e = withOrigins("  https://a.test ,, https://b.test  ,");
+    expect((await get("https://a.test", e)).headers.get("Access-Control-Allow-Origin")).toBe("https://a.test");
+    expect((await get("https://b.test", e)).headers.get("Access-Control-Allow-Origin")).toBe("https://b.test");
+  });
+
+  test.each(["", "  ", ",", "*"])("variable %p never produces ACAO for an arbitrary origin", async (value) => {
+    const res = await get("https://anything.test", withOrigins(value));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(res.headers.get("Vary")).toBe("Origin");
+  });
+
+  test("missing variable gives no ACAO", async () => {
+    const e = { STATS: env().STATS } as unknown as ReturnType<typeof env>;
+    const res = await get("https://marcopisco.com", e);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });
 

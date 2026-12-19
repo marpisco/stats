@@ -30,6 +30,10 @@ test("exactly one KV binding named STATS", () => {
   expect(config.kv_namespaces[0].binding).toBe("STATS");
 });
 
+test("allowed origins are a plain variable", () => {
+  expect(config.vars.ALLOWED_ORIGINS).toBe("https://marcopisco.com,https://www.marcopisco.com");
+});
+
 test("no secrets in vars or file text", async () => {
   for (const key of Object.keys(config.vars ?? {})) expect(key).not.toMatch(/key|secret|token|password/i);
   expect(await read("wrangler.jsonc")).not.toContain("WAKATIME");

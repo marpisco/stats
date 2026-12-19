@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-19",
   "workers_dev": false,
   "routes": [{ "pattern": "api.marcopisco.com", "custom_domain": true }],
+  "vars": { "ALLOWED_ORIGINS": "https://marcopisco.com,https://www.marcopisco.com" },
   "cache": { "enabled": true },
   "triggers": { "crons": ["0 * * * *"] },
   "limits": { "cpu_ms": 50 },
