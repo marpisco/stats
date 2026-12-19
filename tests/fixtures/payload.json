@@ -1,0 +1,15 @@
+{
+  "updatedAt": "2026-12-19T10:00:00Z",
+  "lastWeek": {
+    "start": "2026-12-12",
+    "end": "2026-12-18",
+    "totalSeconds": 80280,
+    "languages": [{ "name": "C#", "seconds": 3600, "percent": 4.48 }]
+  },
+  "allTime": {
+    "start": "2024-01-18",
+    "end": "2026-12-18",
+    "totalSeconds": 4803660,
+    "languages": [{ "name": "Markdown", "seconds": 1289520, "percent": 22.35 }]
+  }
+}
