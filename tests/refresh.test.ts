@@ -49,6 +49,56 @@ describe("fetchRange", () => {
     expect(headers.get("Authorization")).toBe("Basic " + btoa(KEY));
     expect(f.requests[0].init?.method ?? "GET").toBe("GET");
   });
+
+  test("sends a User-Agent and Accept header", async () => {
+    const f = fakeFetch(okResponder);
+    await fetchRange("last_7_days", KEY, f.impl);
+    const headers = new Headers(f.requests[0].init?.headers);
+    expect(headers.get("User-Agent")).toBe("stats-worker (+https://github.com/marpisco/stats)");
+    expect(headers.get("Accept")).toBe("application/json");
+  });
+
+  const reasonCases: [string, string, string][] = [
+    ["JSON error string", JSON.stringify({ error: "Bad token" }), "Bad token"],
+    ["JSON errors array", JSON.stringify({ errors: ["one", "two"] }), "one; two"],
+    ["plain text with newlines", "line one\nline two", "line one line two"],
+  ];
+
+  test.each(reasonCases)("includes WakaTime's reason: %s", async (_l, body, reason) => {
+    const f = fakeFetch(() => new Response(body, { status: 403 }));
+    await expect(fetchRange("last_7_days", KEY, f.impl)).rejects.toThrow(
+      `WakaTime answered 403 for last_7_days: ${reason}`,
+    );
+  });
+
+  test("truncates the reason to 300 characters", async () => {
+    const f = fakeFetch(() => new Response("a".repeat(1000), { status: 500 }));
+    let message = "";
+    try {
+      await fetchRange("last_7_days", KEY, f.impl);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toBe(`WakaTime answered 500 for last_7_days: ${"a".repeat(300)}`);
+  });
+
+  test("redacts the key and its base64 form from the reason", async () => {
+    const auth = "Basic " + btoa(KEY);
+    const f = fakeFetch((_u, init) => {
+      const echoed = new Headers(init?.headers).get("Authorization");
+      return new Response(JSON.stringify({ error: `bad ${echoed} key ${KEY} b64 ${btoa(KEY)}` }), { status: 403 });
+    });
+    let message = "";
+    try {
+      await fetchRange("last_7_days", KEY, f.impl);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain("WakaTime answered 403");
+    expect(message).not.toContain(KEY);
+    expect(message).not.toContain(btoa(KEY));
+    expect(message).not.toContain(auth);
+  });
 });
 
 describe("refresh", () => {

@@ -52,13 +52,49 @@ export const WAKATIME_API = "https://wakatime.com/api/v1/users/current/stats";
 
 export type StatsRange = "last_7_days" | "all_time";
 
+export const USER_AGENT = "stats-worker (+https://github.com/marpisco/stats)";
+const MAX_REASON = 300;
+
+function redact(text: string, apiKey: string): string {
+  if (!apiKey) return text;
+  return text.split(btoa(apiKey)).join("[redacted]").split(apiKey).join("[redacted]");
+}
+
+// WakaTime's own explanation of a failure: JSON error/errors, else the raw text.
+async function errorReason(response: Response, apiKey: string): Promise<string> {
+  let text: string;
+  try {
+    text = redact(await response.text(), apiKey);
+  } catch {
+    return "";
+  }
+  let reason = text;
+  try {
+    const body: unknown = JSON.parse(text);
+    if (isObj(body)) {
+      if (typeof body.error === "string") reason = body.error;
+      else if (Array.isArray(body.errors) && body.errors.every((e) => typeof e === "string")) reason = body.errors.join("; ");
+    }
+  } catch {
+    // not JSON: use the text as is
+  }
+  return reason.replace(/\s*[\r\n]+\s*/g, " ").trim().slice(0, MAX_REASON);
+}
+
 export async function fetchRange(range: StatsRange, apiKey: string, fetchImpl: typeof fetch): Promise<RangeStats> {
   const response = await fetchImpl(`${WAKATIME_API}/${range}`, {
     method: "GET",
-    headers: { Authorization: `Basic ${btoa(apiKey)}` },
+    headers: {
+      Authorization: `Basic ${btoa(apiKey)}`,
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
   });
   // Exactly 200: 202 means WakaTime is still computing (pending_update).
-  if (response.status !== 200) throw new Error(`WakaTime answered ${response.status} for ${range}`);
+  if (response.status !== 200) {
+    const reason = await errorReason(response, apiKey);
+    throw new Error(`WakaTime answered ${response.status} for ${range}${reason ? `: ${reason}` : ""}`);
+  }
   let raw: unknown;
   try {
     raw = await response.json();
