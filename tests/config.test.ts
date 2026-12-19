@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const config = JSON.parse(read("wrangler.jsonc"));
+const read = (p: string): Promise<string> => Bun.file(new URL(`../${p}`, import.meta.url)).text();
+const config = JSON.parse(await read("wrangler.jsonc"));
 
 test("worker identity and compatibility date", () => {
   expect(config.name).toBe("stats");
@@ -31,14 +30,14 @@ test("exactly one KV binding named STATS", () => {
   expect(config.kv_namespaces[0].binding).toBe("STATS");
 });
 
-test("no secrets in vars or file text", () => {
+test("no secrets in vars or file text", async () => {
   for (const key of Object.keys(config.vars ?? {})) expect(key).not.toMatch(/key|secret|token|password/i);
-  expect(read("wrangler.jsonc")).not.toContain("WAKATIME");
+  expect(await read("wrangler.jsonc")).not.toContain("WAKATIME");
 });
 
-test("dev vars example and gitignore", () => {
-  expect(read(".dev.vars.example")).toBe("WAKATIME_API_KEY=replace-me\n");
-  const lines = read(".gitignore").split(/\r?\n/);
+test("dev vars example and gitignore", async () => {
+  expect(await read(".dev.vars.example")).toBe("WAKATIME_API_KEY=replace-me\n");
+  const lines = (await read(".gitignore")).split(/\r?\n/);
   expect(lines).toContain(".dev.vars");
   expect(lines).toContain("node_modules");
 });
