@@ -46,3 +46,37 @@ export function buildPayload(lastWeek: RangeStats, allTime: RangeStats, now: Dat
     allTime,
   };
 }
+
+export const KV_KEY = "wakatime";
+export const WAKATIME_API = "https://wakatime.com/api/v1/users/current/stats";
+
+export type StatsRange = "last_7_days" | "all_time";
+
+export async function fetchRange(range: StatsRange, apiKey: string, fetchImpl: typeof fetch): Promise<RangeStats> {
+  const response = await fetchImpl(`${WAKATIME_API}/${range}`, {
+    method: "GET",
+    headers: { Authorization: `Basic ${btoa(apiKey)}` },
+  });
+  // Exactly 200: 202 means WakaTime is still computing (pending_update).
+  if (response.status !== 200) throw new Error(`WakaTime answered ${response.status} for ${range}`);
+  let raw: unknown;
+  try {
+    raw = await response.json();
+  } catch {
+    throw new Error(`WakaTime sent invalid JSON for ${range}`);
+  }
+  return trimRange(raw);
+}
+
+export async function refresh(
+  env: { STATS: KVNamespace; WAKATIME_API_KEY: string },
+  fetchImpl: typeof fetch,
+  now: Date,
+): Promise<void> {
+  const [lastWeek, allTime] = await Promise.all([
+    fetchRange("last_7_days", env.WAKATIME_API_KEY, fetchImpl),
+    fetchRange("all_time", env.WAKATIME_API_KEY, fetchImpl),
+  ]);
+  // No expirationTtl: stale data beats a 503 after a WakaTime outage.
+  await env.STATS.put(KV_KEY, JSON.stringify(buildPayload(lastWeek, allTime, now)));
+}
