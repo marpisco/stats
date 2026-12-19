@@ -26,12 +26,12 @@ function parseLanguage(raw: unknown): LanguageShare {
 
 export function trimRange(raw: unknown): RangeStats {
   if (!isObj(raw) || !isObj(raw.data)) fail();
-  const { start, end, total_seconds, languages } = raw.data;
+  const { start, end, total_seconds, total_seconds_including_other_language, languages } = raw.data;
   if (typeof start !== "string" || typeof end !== "string" || !isNum(total_seconds) || !Array.isArray(languages)) fail();
   return {
     start: start.slice(0, 10),
     end: end.slice(0, 10),
-    totalSeconds: Math.round(total_seconds),
+    totalSeconds: Math.round(isNum(total_seconds_including_other_language) ? total_seconds_including_other_language : total_seconds),
     languages: languages
       .map(parseLanguage)
       .sort((a, b) => b.seconds - a.seconds)

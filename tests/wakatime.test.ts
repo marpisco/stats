@@ -22,6 +22,25 @@ describe("trimRange", () => {
     expect(cs.percent).toBe(4.48);
   });
 
+  test("uses total_seconds_including_other_language when both fields are present", () => {
+    const raw = { data: { ...weekFixture.data, total_seconds_including_other_language: 100000.4 } };
+    expect(trimRange(raw).totalSeconds).toBe(100000);
+  });
+
+  test("uses total_seconds when only that field is present", () => {
+    expect(trimRange(weekFixture).totalSeconds).toBe(80280);
+  });
+
+  test.each([
+    ["string", "100000"],
+    ["null", null],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+  ])("falls back to total_seconds when the including-other value is %s", (_label, bad) => {
+    const raw = { data: { ...weekFixture.data, total_seconds_including_other_language: bad } };
+    expect(trimRange(raw).totalSeconds).toBe(80280);
+  });
+
   test("cuts start and end to YYYY-MM-DD", () => {
     const r = trimRange(weekFixture);
     expect(r.start).toBe("2026-12-12");
