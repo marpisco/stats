@@ -1,0 +1,16 @@
+{
+  "name": "stats",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --env-file .dev.vars.example",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.107.0"
+  }
+}
