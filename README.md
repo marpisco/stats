@@ -1,4 +1,4 @@
-![stats](.github/banner.svg)
+<picture><source media="(max-width: 767px)" srcset=".github/banner-narrow.svg"><img src=".github/banner.svg" alt="stats banner"></picture>
 
 A small Cloudflare Worker that serves your WakaTime coding stats as JSON, refreshed hourly into KV and cached at the edge.
 
