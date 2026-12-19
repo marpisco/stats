@@ -1,0 +1,14 @@
+{
+  "data": {
+    "start": "2024-01-18T00:00:00Z",
+    "end": "2026-12-18T23:59:59Z",
+    "total_seconds": 4803660.2,
+    "status": "ok",
+    "is_up_to_date": true,
+    "languages": [
+      { "name": "Markdown", "total_seconds": 1289520.4, "percent": 22.35 },
+      { "name": "C#", "total_seconds": 1000000, "percent": 17.33 },
+      { "name": "TypeScript", "total_seconds": 900000, "percent": 15.6 }
+    ]
+  }
+}

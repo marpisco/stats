@@ -1,0 +1,21 @@
+{
+  "data": {
+    "start": "2026-12-12T00:00:00Z",
+    "end": "2026-12-18T23:59:59Z",
+    "total_seconds": 80280.4,
+    "status": "ok",
+    "is_up_to_date": true,
+    "languages": [
+      { "name": "Markdown", "total_seconds": 9000.5, "percent": 11.2 },
+      { "name": "C#", "total_seconds": 3600.2, "percent": 4.4812 },
+      { "name": "TypeScript", "total_seconds": 30000.9, "percent": 37.37 },
+      { "name": "Other", "total_seconds": 500, "percent": 0.62 },
+      { "name": "JSON", "total_seconds": 2000, "percent": 2.49 },
+      { "name": "<b>x</b> & y", "total_seconds": 100, "percent": 0.12 },
+      { "name": "Shell", "total_seconds": 7000, "percent": 8.72 },
+      { "name": "YAML", "total_seconds": 4000, "percent": 4.98 },
+      { "name": "CSS", "total_seconds": 6000, "percent": 7.47 },
+      { "name": "HTML", "total_seconds": 5000, "percent": 6.23 }
+    ]
+  }
+}
