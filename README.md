@@ -1,6 +1,13 @@
-# stats
+![stats](.github/banner.svg)
 
 A small Cloudflare Worker that serves your WakaTime coding stats as JSON, refreshed hourly into KV and cached at the edge.
+
+[![CI](https://github.com/marpisco/stats/actions/workflows/ci.yml/badge.svg)](https://github.com/marpisco/stats/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/github/license/marpisco/stats)](LICENSE)
+[![Live API](https://img.shields.io/website?url=https%3A%2F%2Fapi.marcopisco.com%2Fwakatime&label=live%20API)](https://api.marcopisco.com/wakatime)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/marpisco/stats)
+
+The Deploy to Cloudflare button works once this repository is public.
 
 Example: https://api.marcopisco.com/wakatime
 
@@ -39,6 +46,12 @@ No secrets in this repo: `.dev.vars` is git-ignored and `.dev.vars.example` hold
 
 The route is path-based (`hostname/*`). Another Worker can take a more specific route on the same hostname,
 for example `api.example.com/other/*`; Cloudflare sends a request to the most specific matching route.
+
+## Security
+See [SECURITY.md](SECURITY.md).
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 GNU GPL v3, see [LICENSE](LICENSE).
