@@ -28,7 +28,7 @@ Caching:
 2. Create a KV namespace (`bunx wrangler kv namespace create STATS`) and put its id in `kv_namespaces` in `wrangler.jsonc`.
 3. Set `vars.ALLOWED_ORIGINS` in `wrangler.jsonc` to the sites that may read the API, for example `https://example.com,https://www.example.com`. It is a plain variable, not a secret.
 4. Change `routes` to your hostname and zone, for example `{ "pattern": "api.example.com/*", "zone_name": "example.com" }`.
-5. `bunx wrangler secret put WAKATIME_API_KEY` (you type the key; it is never stored in this repo).
+5. Get your personal OAuth token at https://wakatime.com/oauth (it looks like `waka_tok_...`; scope `read_stats` is enough). WakaTime refuses plugin API keys for API use. Then `bunx wrangler secret put WAKATIME_TOKEN` (you type the token; it is never stored in this repo). The older secret name `WAKATIME_API_KEY` is still read as a fallback when `WAKATIME_TOKEN` is not set; it must hold a personal OAuth token too, not a plugin API key.
 6. `bunx wrangler deploy`
 
 Local development: copy `.dev.vars.example` to `.dev.vars`, then `bun run dev`. Tests: `bun test`, `bun run typecheck`.

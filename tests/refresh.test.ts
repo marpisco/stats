@@ -3,7 +3,7 @@ import { KV_KEY, WAKATIME_API, fetchRange, refresh } from "../src/wakatime";
 import weekFixture from "./fixtures/wakatime-last-7-days.json";
 import allFixture from "./fixtures/wakatime-all-time.json";
 
-const KEY = "test-key";
+const KEY = "waka_tok_test";
 const NOW = new Date("2026-12-19T10:00:00.123Z");
 
 function fakeKv(initial?: string) {
@@ -39,14 +39,14 @@ const okResponder: Responder = (url) =>
   Response.json(url.endsWith("/last_7_days") ? weekFixture : allFixture);
 
 describe("fetchRange", () => {
-  test("requests the stats URL with Basic auth of the base64 key", async () => {
+  test("requests the stats URL with Bearer auth of the raw token", async () => {
     const f = fakeFetch(okResponder);
     await fetchRange("last_7_days", KEY, f.impl);
     expect(f.requests).toHaveLength(1);
     expect(f.requests[0].url).toBe(`${WAKATIME_API}/last_7_days`);
     expect(f.requests[0].url).toBe("https://wakatime.com/api/v1/users/current/stats/last_7_days");
     const headers = new Headers(f.requests[0].init?.headers);
-    expect(headers.get("Authorization")).toBe("Basic " + btoa(KEY));
+    expect(headers.get("Authorization")).toBe("Bearer " + KEY);
     expect(f.requests[0].init?.method ?? "GET").toBe("GET");
   });
 
@@ -82,11 +82,11 @@ describe("fetchRange", () => {
     expect(message).toBe(`WakaTime answered 500 for last_7_days: ${"a".repeat(300)}`);
   });
 
-  test("redacts the key and its base64 form from the reason", async () => {
-    const auth = "Basic " + btoa(KEY);
+  test("redacts the token and the Bearer header from the reason", async () => {
+    const auth = "Bearer " + KEY;
     const f = fakeFetch((_u, init) => {
       const echoed = new Headers(init?.headers).get("Authorization");
-      return new Response(JSON.stringify({ error: `bad ${echoed} key ${KEY} b64 ${btoa(KEY)}` }), { status: 403 });
+      return new Response(JSON.stringify({ error: `bad ${echoed} token ${KEY}` }), { status: 403 });
     });
     let message = "";
     try {
@@ -96,7 +96,6 @@ describe("fetchRange", () => {
     }
     expect(message).toContain("WakaTime answered 403");
     expect(message).not.toContain(KEY);
-    expect(message).not.toContain(btoa(KEY));
     expect(message).not.toContain(auth);
   });
 });
@@ -105,7 +104,7 @@ describe("refresh", () => {
   test("writes the C5 JSON to KV key wakatime", async () => {
     const { kv, calls } = fakeKv();
     const f = fakeFetch(okResponder);
-    await refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, f.impl, NOW);
+    await refresh({ STATS: kv, WAKATIME_TOKEN: KEY }, f.impl, NOW);
     expect(calls.put).toHaveLength(1);
     expect(calls.put[0][0]).toBe(KV_KEY);
     expect(KV_KEY).toBe("wakatime");
@@ -118,7 +117,7 @@ describe("refresh", () => {
   test("fetches both ranges", async () => {
     const { kv } = fakeKv();
     const f = fakeFetch(okResponder);
-    await refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, f.impl, NOW);
+    await refresh({ STATS: kv, WAKATIME_TOKEN: KEY }, f.impl, NOW);
     const urls = f.requests.map((r) => r.url);
     expect(urls.some((u) => u.endsWith("/last_7_days"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/all_time"))).toBe(true);
@@ -126,7 +125,7 @@ describe("refresh", () => {
 
   test("does not read the old value first", async () => {
     const { kv, calls } = fakeKv();
-    await refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, fakeFetch(okResponder).impl, NOW);
+    await refresh({ STATS: kv, WAKATIME_TOKEN: KEY }, fakeFetch(okResponder).impl, NOW);
     expect(calls.get).toBe(0);
     expect(calls.put).toHaveLength(1);
   });
@@ -146,23 +145,69 @@ describe("refresh", () => {
   test.each(failures)("leaves KV untouched and throws on %s", async (_label, responder) => {
     const { kv, calls, store } = fakeKv('{"previous":true}');
     await expect(
-      refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, fakeFetch(responder).impl, NOW),
+      refresh({ STATS: kv, WAKATIME_TOKEN: KEY }, fakeFetch(responder).impl, NOW),
     ).rejects.toThrow();
     expect(calls.put).toHaveLength(0);
     expect(store.get("wakatime")).toBe('{"previous":true}');
   });
 
-  test("errors never contain the API key", async () => {
+  test("errors never contain the token", async () => {
     const { kv } = fakeKv();
     const f = fakeFetch(() => new Response("denied", { status: 401 }));
+    let message = "";
+    try {
+      await refresh({ STATS: kv, WAKATIME_TOKEN: KEY }, f.impl, NOW);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).not.toBe("");
+    expect(message).not.toContain(KEY);
+  });
+
+  test("falls back to the legacy WAKATIME_API_KEY secret", async () => {
+    const { kv, calls } = fakeKv();
+    const f = fakeFetch(okResponder);
+    await refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, f.impl, NOW);
+    expect(calls.put).toHaveLength(1);
+    expect(new Headers(f.requests[0].init?.headers).get("Authorization")).toBe("Bearer " + KEY);
+  });
+
+  test("falls back when WAKATIME_TOKEN is empty", async () => {
+    const { kv } = fakeKv();
+    const f = fakeFetch(okResponder);
+    await refresh({ STATS: kv, WAKATIME_TOKEN: "", WAKATIME_API_KEY: KEY }, f.impl, NOW);
+    expect(new Headers(f.requests[0].init?.headers).get("Authorization")).toBe("Bearer " + KEY);
+  });
+
+  test("WAKATIME_TOKEN wins when both are set", async () => {
+    const { kv } = fakeKv();
+    const f = fakeFetch(okResponder);
+    await refresh({ STATS: kv, WAKATIME_TOKEN: KEY, WAKATIME_API_KEY: "legacy" }, f.impl, NOW);
+    for (const r of f.requests) expect(new Headers(r.init?.headers).get("Authorization")).toBe("Bearer " + KEY);
+  });
+
+  test("redacts the legacy secret when it is the one used", async () => {
+    const { kv } = fakeKv();
+    const f = fakeFetch(() => new Response(`echo ${KEY}`, { status: 401 }));
     let message = "";
     try {
       await refresh({ STATS: kv, WAKATIME_API_KEY: KEY }, f.impl, NOW);
     } catch (e) {
       message = (e as Error).message;
     }
-    expect(message).not.toBe("");
+    expect(message).toContain("401");
     expect(message).not.toContain(KEY);
-    expect(message).not.toContain(btoa(KEY));
   });
+
+  test.each([[{}], [{ WAKATIME_TOKEN: "" }], [{ WAKATIME_TOKEN: "", WAKATIME_API_KEY: "" }]])(
+    "throws a clear error and leaves KV untouched when no secret is set: %j",
+    async (secrets) => {
+      const { kv, calls } = fakeKv('{"previous":true}');
+      const f = fakeFetch(okResponder);
+      await expect(refresh({ STATS: kv, ...secrets }, f.impl, NOW)).rejects.toThrow("WAKATIME_TOKEN is not set");
+      expect(f.requests).toHaveLength(0);
+      expect(calls.put).toHaveLength(0);
+      expect(calls.get).toBe(0);
+    },
+  );
 });

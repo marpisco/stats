@@ -40,7 +40,7 @@ test("no secrets in vars or file text", async () => {
 });
 
 test("dev vars example and gitignore", async () => {
-  expect(await read(".dev.vars.example")).toBe("WAKATIME_API_KEY=replace-me\n");
+  expect(await read(".dev.vars.example")).toBe("WAKATIME_TOKEN=waka_tok_your_personal_oauth_token\n");
   const lines = (await read(".gitignore")).split(/\r?\n/);
   expect(lines).toContain(".dev.vars");
   expect(lines).toContain("node_modules");

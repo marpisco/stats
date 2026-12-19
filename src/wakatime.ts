@@ -55,16 +55,16 @@ export type StatsRange = "last_7_days" | "all_time";
 export const USER_AGENT = "stats-worker (+https://github.com/marpisco/stats)";
 const MAX_REASON = 300;
 
-function redact(text: string, apiKey: string): string {
-  if (!apiKey) return text;
-  return text.split(btoa(apiKey)).join("[redacted]").split(apiKey).join("[redacted]");
+function redact(text: string, token: string): string {
+  if (!token) return text;
+  return text.split(`Bearer ${token}`).join("[redacted]").split(token).join("[redacted]");
 }
 
 // WakaTime's own explanation of a failure: JSON error/errors, else the raw text.
-async function errorReason(response: Response, apiKey: string): Promise<string> {
+async function errorReason(response: Response, token: string): Promise<string> {
   let text: string;
   try {
-    text = redact(await response.text(), apiKey);
+    text = redact(await response.text(), token);
   } catch {
     return "";
   }
@@ -81,18 +81,18 @@ async function errorReason(response: Response, apiKey: string): Promise<string> 
   return reason.replace(/\s*[\r\n]+\s*/g, " ").trim().slice(0, MAX_REASON);
 }
 
-export async function fetchRange(range: StatsRange, apiKey: string, fetchImpl: typeof fetch): Promise<RangeStats> {
+export async function fetchRange(range: StatsRange, token: string, fetchImpl: typeof fetch): Promise<RangeStats> {
   const response = await fetchImpl(`${WAKATIME_API}/${range}`, {
     method: "GET",
     headers: {
-      Authorization: `Basic ${btoa(apiKey)}`,
+      Authorization: `Bearer ${token}`,
       "User-Agent": USER_AGENT,
       Accept: "application/json",
     },
   });
   // Exactly 200: 202 means WakaTime is still computing (pending_update).
   if (response.status !== 200) {
-    const reason = await errorReason(response, apiKey);
+    const reason = await errorReason(response, token);
     throw new Error(`WakaTime answered ${response.status} for ${range}${reason ? `: ${reason}` : ""}`);
   }
   let raw: unknown;
@@ -104,14 +104,19 @@ export async function fetchRange(range: StatsRange, apiKey: string, fetchImpl: t
   return trimRange(raw);
 }
 
-export async function refresh(
-  env: { STATS: KVNamespace; WAKATIME_API_KEY: string },
-  fetchImpl: typeof fetch,
-  now: Date,
-): Promise<void> {
+export interface WakaTimeEnv {
+  STATS: KVNamespace;
+  WAKATIME_TOKEN?: string;
+  // Legacy name of the same secret; still holds a personal OAuth token.
+  WAKATIME_API_KEY?: string;
+}
+
+export async function refresh(env: WakaTimeEnv, fetchImpl: typeof fetch, now: Date): Promise<void> {
+  const token = env.WAKATIME_TOKEN || env.WAKATIME_API_KEY;
+  if (!token) throw new Error("WAKATIME_TOKEN is not set");
   const [lastWeek, allTime] = await Promise.all([
-    fetchRange("last_7_days", env.WAKATIME_API_KEY, fetchImpl),
-    fetchRange("all_time", env.WAKATIME_API_KEY, fetchImpl),
+    fetchRange("last_7_days", token, fetchImpl),
+    fetchRange("all_time", token, fetchImpl),
   ]);
   // No expirationTtl: stale data beats a 503 after a WakaTime outage.
   await env.STATS.put(KV_KEY, JSON.stringify(buildPayload(lastWeek, allTime, now)));
