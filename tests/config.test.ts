@@ -10,8 +10,8 @@ test("worker identity and compatibility date", () => {
   expect(config.compatibility_date >= "2026-12-19").toBe(true);
 });
 
-test("custom domain only, no workers.dev", () => {
-  expect(config.routes).toEqual([{ pattern: "api.marcopisco.com", custom_domain: true }]);
+test("zone route on the hostname, no workers.dev", () => {
+  expect(config.routes).toEqual([{ pattern: "api.marcopisco.com/*", zone_name: "marcopisco.com" }]);
   expect(config.workers_dev).toBe(false);
 });
 
