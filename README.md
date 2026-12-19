@@ -44,8 +44,8 @@ No secrets in this repo: `.dev.vars` is git-ignored and `.dev.vars.example` hold
 
 ## Sharing a hostname
 
-The route is path-based (`hostname/*`). Another Worker can take a more specific route on the same hostname,
-for example `api.example.com/other/*`; Cloudflare sends a request to the most specific matching route.
+The route is limited to the `/wakatime` path (`hostname/wakatime*`), so other Workers can serve other paths on the
+same hostname, for example `api.example.com/other/*`. Paths with no Worker behind them show a Cloudflare error.
 
 ## Security
 See [SECURITY.md](SECURITY.md).

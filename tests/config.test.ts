@@ -11,7 +11,7 @@ test("worker identity and compatibility date", () => {
 });
 
 test("zone route on the hostname, no workers.dev", () => {
-  expect(config.routes).toEqual([{ pattern: "api.marcopisco.com/*", zone_name: "marcopisco.com" }]);
+  expect(config.routes).toEqual([{ pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" }]);
   expect(config.workers_dev).toBe(false);
 });
 
