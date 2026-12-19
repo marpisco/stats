@@ -1,1 +1,4 @@
+# Personal OAuth token from https://wakatime.com/oauth (scope read_stats). Plugin API keys are refused by WakaTime.
+# Set it as a Worker secret (`bunx wrangler secret put WAKATIME_TOKEN`) or in a git-ignored .dev.vars. Never commit it.
+# WAKATIME_API_KEY is a legacy fallback name, read only when WAKATIME_TOKEN is not set. It must hold a personal OAuth token too.
 WAKATIME_TOKEN=waka_tok_your_personal_oauth_token

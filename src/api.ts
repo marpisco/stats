@@ -20,8 +20,13 @@ function parseOrigins(list: string | undefined): string[] {
 
 function corsHeaders(request: Request, allowedOrigins: string): Headers {
   const headers = new Headers({ Vary: "Origin" });
+  const allowList = parseOrigins(allowedOrigins);
+  if (allowList.length === 0) {
+    headers.set("Access-Control-Allow-Origin", "*");
+    return headers;
+  }
   const origin = request.headers.get("Origin");
-  if (origin !== null && parseOrigins(allowedOrigins).includes(origin)) {
+  if (origin !== null && allowList.includes(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
   }
   return headers;

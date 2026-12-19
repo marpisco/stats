@@ -2,12 +2,25 @@
   "name": "stats",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-19",
-  "workers_dev": false,
-  "routes": [{ "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" }],
-  "vars": { "ALLOWED_ORIGINS": "https://marcopisco.com,https://www.marcopisco.com" },
+  "workers_dev": true,
+  "vars": { "ALLOWED_ORIGINS": "" },
   "cache": { "enabled": true },
   "triggers": { "crons": ["0 * * * *"] },
   "limits": { "cpu_ms": 50 },
   "observability": { "enabled": true, "traces": { "enabled": true } },
-  "kv_namespaces": [{ "binding": "STATS", "id": "395ef8db3bd747869f1a8a6786238f14" }]
+  "kv_namespaces": [{ "binding": "STATS" }],
+  "env": {
+    "production": {
+      "name": "stats",
+      "main": "src/index.ts",
+      "workers_dev": false,
+      "routes": [{ "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" }],
+      "vars": { "ALLOWED_ORIGINS": "https://marcopisco.com,https://www.marcopisco.com" },
+      "cache": { "enabled": true },
+      "triggers": { "crons": ["0 * * * *"] },
+      "limits": { "cpu_ms": 50 },
+      "observability": { "enabled": true, "traces": { "enabled": true } },
+      "kv_namespaces": [{ "binding": "STATS", "id": "395ef8db3bd747869f1a8a6786238f14" }]
+    }
+  }
 }

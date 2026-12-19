@@ -10,37 +10,47 @@ test("worker identity and compatibility date", () => {
   expect(config.compatibility_date >= "2026-12-19").toBe(true);
 });
 
-test("zone route on the hostname, no workers.dev", () => {
-  expect(config.routes).toEqual([{ pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" }]);
-  expect(config.workers_dev).toBe(false);
+test("top level is a generic template: workers.dev, no routes, no resource ids, no allowed origins", () => {
+  expect(config.workers_dev).toBe(true);
+  expect(config.routes).toBeUndefined();
+  expect(config.kv_namespaces).toEqual([{ binding: "STATS" }]);
+  expect(config.vars).toEqual({ ALLOWED_ORIGINS: "" });
 });
 
-test("workers cache and hourly cron", () => {
+test("template has workers cache, hourly cron and a small cpu limit", () => {
   expect(config.cache.enabled).toBe(true);
   expect(config.triggers.crons).toEqual(["0 * * * *"]);
-});
-
-test("cpu limit is set and small", () => {
   expect(typeof config.limits.cpu_ms).toBe("number");
   expect(config.limits.cpu_ms).toBeLessThanOrEqual(100);
 });
 
-test("exactly one KV binding named STATS", () => {
-  expect(config.kv_namespaces).toHaveLength(1);
-  expect(config.kv_namespaces[0].binding).toBe("STATS");
+const production = config.env.production;
+
+test("production keeps the Worker name, zone route and no workers.dev", () => {
+  expect(production.name).toBe("stats");
+  expect(production.routes).toEqual([{ pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" }]);
+  expect(production.workers_dev).toBe(false);
 });
 
-test("allowed origins are a plain variable", () => {
-  expect(config.vars.ALLOWED_ORIGINS).toBe("https://marcopisco.com,https://www.marcopisco.com");
+test("production repeats every non-inherited setting with the live values", () => {
+  expect(production.kv_namespaces).toEqual([{ binding: "STATS", id: "395ef8db3bd747869f1a8a6786238f14" }]);
+  expect(production.vars.ALLOWED_ORIGINS).toBe("https://marcopisco.com,https://www.marcopisco.com");
+  expect(production.cache.enabled).toBe(true);
+  expect(production.triggers.crons).toEqual(["0 * * * *"]);
+  expect(production.limits).toEqual(config.limits);
+  expect(production.observability).toEqual(config.observability);
 });
 
 test("no secrets in vars or file text", async () => {
-  for (const key of Object.keys(config.vars ?? {})) expect(key).not.toMatch(/key|secret|token|password/i);
+  for (const key of [...Object.keys(config.vars ?? {}), ...Object.keys(production.vars ?? {})]) expect(key).not.toMatch(/key|secret|token|password/i);
   expect(await read("wrangler.jsonc")).not.toContain("WAKATIME");
 });
 
 test("dev vars example and gitignore", async () => {
-  expect(await read(".dev.vars.example")).toBe("WAKATIME_TOKEN=waka_tok_your_personal_oauth_token\n");
+  const example = await read(".dev.vars.example");
+  expect(example).toContain("WAKATIME_TOKEN=waka_tok_your_personal_oauth_token");
+  expect(example).toContain("WAKATIME_API_KEY");
+  expect(example).not.toMatch(/^WAKATIME_API_KEY=/m);
   const lines = (await read(".gitignore")).split(/\r?\n/);
   expect(lines).toContain(".dev.vars");
   expect(lines).toContain("node_modules");

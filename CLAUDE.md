@@ -16,10 +16,10 @@ refreshes one JSON document in Workers KV (binding `STATS`, key `wakatime`); req
 - `src/index.ts`: Worker entry (`fetch`, `scheduled`).
 - `src/api.ts`: HTTP handling, CORS, cache headers.
 - `src/wakatime.ts`: WakaTime fetch, trimming and KV refresh.
-- `tests/`: bun tests with fixtures. `wrangler.jsonc`: routes, vars, KV, cron, cache.
+- `tests/`: bun tests with fixtures. `wrangler.jsonc`: generic template at the top level (workers.dev, auto-provisioned KV); the live instance is `env.production` (repeat every non-inherited key there).
 
 ## Rules
 - Secrets (`WAKATIME_TOKEN`, a personal OAuth token; plugin API keys are refused by WakaTime) live only as Worker secrets and in the git-ignored `.dev.vars`. Never print or commit them.
-- CORS echoes `Origin` only when it exactly matches `ALLOWED_ORIGINS`; never `*`.
+- CORS echoes `Origin` only when it exactly matches `ALLOWED_ORIGINS`; when that is empty or unset the answer is `*` (the data is public).
 - Keep the caching rules in README (200 cached, 503/405 `no-store`). If a refresh fails, KV keeps the previous value.
-- Conventional Commits. Run typecheck and tests before pushing. Do not add deploy workflows: Cloudflare Workers Builds deploys `main`.
+- Conventional Commits. Run typecheck and tests before pushing. Do not add deploy workflows: Cloudflare Workers Builds deploys `main` with `wrangler deploy --env production`.

@@ -121,18 +121,25 @@ describe("ALLOWED_ORIGINS variable", () => {
     expect((await get("https://b.test", e)).headers.get("Access-Control-Allow-Origin")).toBe("https://b.test");
   });
 
-  test.each(["", "  ", ",", "*"])("variable %p never produces ACAO for an arbitrary origin", async (value) => {
+  test.each(["", "  ", ",", "*"])("empty variable %p answers with ACAO * (the data is public)", async (value) => {
     const res = await get("https://anything.test", withOrigins(value));
     expect(res.status).toBe(200);
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
-    expect(res.headers.get("Vary")).toBe("Origin");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
-  test("missing variable gives no ACAO", async () => {
+  test("missing variable answers with ACAO *, with or without an Origin header", async () => {
     const e = { STATS: env().STATS } as unknown as ReturnType<typeof env>;
-    const res = await get("https://marcopisco.com", e);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    const withOrigin = await get("https://marcopisco.com", e);
+    expect(withOrigin.status).toBe(200);
+    expect(withOrigin.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    const without = await call("/wakatime", undefined, e);
+    expect(without.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
+  test("empty variable also opens the preflight answer", async () => {
+    const res = await call("/wakatime", { method: "OPTIONS", headers: { Origin: "https://x.test" } }, withOrigins(""));
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 });
 
