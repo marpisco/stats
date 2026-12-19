@@ -4,7 +4,7 @@ A small Cloudflare Worker that serves your WakaTime coding stats as JSON, refres
 
 [![CI](https://github.com/marpisco/stats/actions/workflows/ci.yml/badge.svg)](https://github.com/marpisco/stats/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/github/license/marpisco/stats)](LICENSE)
-[![Live API](https://img.shields.io/website?url=https%3A%2F%2Fapi.marcopisco.com%2Fwakatime&label=live%20API)](https://api.marcopisco.com/wakatime)
+[![Live API](https://img.shields.io/website?url=https%3A%2F%2Fapi.marcopisco.com%2Fwakatime&label=live%20API)](https://api.marcopisco.com/wakatime)<br>
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/marpisco/stats)
 
 The Deploy to Cloudflare button works once this repository is public.
