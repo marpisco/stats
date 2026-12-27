@@ -14,10 +14,8 @@
       "name": "stats",
       "main": "src/index.ts",
       "workers_dev": false,
-      "routes": [
-        { "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" },
-        { "pattern": "stats-preview.marcopisco.com", "custom_domain": true, "enabled": false, "previews_enabled": true }
-      ],
+      "preview_urls": true,
+      "routes": [{ "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" }],
       "vars": { "ALLOWED_ORIGINS": "https://marcopisco.com,https://www.marcopisco.com" },
       "cache": { "enabled": true },
       "triggers": { "crons": ["0 * * * *"] },
