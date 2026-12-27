@@ -170,7 +170,18 @@ describe("other requests", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  test.each(["/", "/wakatime/", "/WAKATIME", "/wakatime/x", "/favicon.ico"])("%s is 404", async (path) => {
+  test("/ redirects to /wakatime", async () => {
+    const res = await call("/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("/wakatime");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  test("POST / is 404", async () => {
+    expect((await call("/", { method: "POST", body: "x" })).status).toBe(404);
+  });
+
+  test.each(["/wakatime/", "/WAKATIME", "/wakatime/x", "/favicon.ico"])("%s is 404", async (path) => {
     const res = await call(path);
     expect(res.status).toBe(404);
     expect(res.headers.get("Cache-Control")).toBe(NOT_FOUND_CACHE_CONTROL);

@@ -46,6 +46,11 @@ const json = (request: Request, status: number, body: string, cacheControl: stri
 export async function handleRequest(request: Request, env: ApiEnv): Promise<Response> {
   const { pathname } = new URL(request.url);
 
+  // Only previews reach "/" (the live route is /wakatime*): the pull request bot links there.
+  if (pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+    return respond(request, 302, null, { Location: WAKATIME_PATH, "Cache-Control": NO_STORE });
+  }
+
   if (pathname !== WAKATIME_PATH) {
     return json(request, 404, '{"error":"not found"}', NOT_FOUND_CACHE_CONTROL);
   }
