@@ -20,10 +20,11 @@ refreshes one JSON document in Workers KV (binding `STATS`, key `wakatime`); req
 
 ## Rules
 - Secrets (`WAKATIME_TOKEN`, a personal OAuth token; plugin API keys are refused by WakaTime) live only as Worker secrets and in the git-ignored `.dev.vars`. Never print or commit them.
-- Previews: approving the `preview` environment on a pull request (`.github/workflows/preview.yml`) copies that commit to
-  `preview/pr-<number>`, and Workers Builds publishes it at `preview-pr-<number>-stats.nvld.workers.dev/wakatime`. The
-  Builds preview commands skip every other branch, and `SKIP_DEPENDENCY_INSTALL=1` is set there, so unapproved code never
-  runs next to the Cloudflare token: keep both. Published with `bunx wrangler preview --env production`. Test data only: KV `stats-preview`, seeded once from production (previews run
+- Previews: `<branch>-stats.nvld.workers.dev/wakatime`. Workers Builds builds every pushed branch and comments the link on
+  the pull request. Its preview commands, kept in the Cloudflare settings, skip forks and Dependabot, and
+  `SKIP_DEPENDENCY_INSTALL=1` there stops their code from running first: keep both, since builds hold a token that can
+  change production. Published with
+  `bunx wrangler preview --env production`. Test data only: KV `stats-preview`, seeded once from production (previews run
   no cron). A secret would be set with `wrangler preview base-config secret put <NAME> --env production`. A new binding
   must be added to `previews` too.
 - CORS echoes `Origin` only when it exactly matches `ALLOWED_ORIGINS`; when that is empty or unset the answer is `*` (the data is public).
