@@ -56,3 +56,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 GNU GPL v3, see [LICENSE](LICENSE).
+
+<!-- preview check, do not merge -->
