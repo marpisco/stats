@@ -6,7 +6,8 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "types": "wrangler types --env-file .dev.vars.example",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "seed:preview": "bun scripts/seed-preview.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
