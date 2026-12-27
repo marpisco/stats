@@ -20,6 +20,10 @@ refreshes one JSON document in Workers KV (binding `STATS`, key `wakatime`); req
 
 ## Rules
 - Secrets (`WAKATIME_TOKEN`, a personal OAuth token; plugin API keys are refused by WakaTime) live only as Worker secrets and in the git-ignored `.dev.vars`. Never print or commit them.
+- Previews: a branch answers at `<branch>.stats-preview.marcopisco.com/wakatime`, published with
+  `bunx wrangler preview --env production`. Test data only: KV `stats-preview`, seeded once from production (previews run
+  no cron). A secret would be set with `wrangler preview base-config secret put <NAME> --env production`. A new binding
+  must be added to `previews` too.
 - CORS echoes `Origin` only when it exactly matches `ALLOWED_ORIGINS`; when that is empty or unset the answer is `*` (the data is public).
 - Keep the caching rules in README (200 cached, 503/405 `no-store`). If a refresh fails, KV keeps the previous value.
 - Conventional Commits. Run typecheck and tests before pushing. Do not add deploy workflows: Cloudflare Workers Builds deploys `main` with `wrangler deploy --env production`.

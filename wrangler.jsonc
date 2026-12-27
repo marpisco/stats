@@ -14,13 +14,21 @@
       "name": "stats",
       "main": "src/index.ts",
       "workers_dev": false,
-      "routes": [{ "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" }],
+      "routes": [
+        { "pattern": "api.marcopisco.com/wakatime*", "zone_name": "marcopisco.com" },
+        { "pattern": "stats-preview.marcopisco.com", "custom_domain": true, "enabled": false, "previews_enabled": true }
+      ],
       "vars": { "ALLOWED_ORIGINS": "https://marcopisco.com,https://www.marcopisco.com" },
       "cache": { "enabled": true },
       "triggers": { "crons": ["0 * * * *"] },
       "limits": { "cpu_ms": 50 },
       "observability": { "enabled": true, "traces": { "enabled": true } },
-      "kv_namespaces": [{ "binding": "STATS", "id": "395ef8db3bd747869f1a8a6786238f14" }]
+      "kv_namespaces": [{ "binding": "STATS", "id": "395ef8db3bd747869f1a8a6786238f14" }],
+      "previews": {
+        "kv_namespaces": [{ "binding": "STATS", "id": "1a417c7803394f70b6508d60040964fe" }],
+        "limits": { "cpu_ms": 50 },
+        "vars": { "ALLOWED_ORIGINS": "" }
+      }
     }
   }
 }

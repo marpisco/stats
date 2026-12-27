@@ -28,7 +28,10 @@ const production = config.env.production;
 
 test("production keeps the Worker name, zone route and no workers.dev", () => {
   expect(production.name).toBe("stats");
-  expect(production.routes).toEqual([{ pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" }]);
+  expect(production.routes).toEqual([
+    { pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" },
+    { pattern: "stats-preview.marcopisco.com", custom_domain: true, enabled: false, previews_enabled: true },
+  ]);
   expect(production.workers_dev).toBe(false);
 });
 
@@ -39,6 +42,17 @@ test("production repeats every non-inherited setting with the live values", () =
   expect(production.triggers.crons).toEqual(["0 * * * *"]);
   expect(production.limits).toEqual(config.limits);
   expect(production.observability).toEqual(config.observability);
+});
+
+test("previews bind the same names as production, on a test KV namespace and with no origins", () => {
+  const previews = production.previews;
+  const names = (list: { binding: string }[]) => list.map((b) => b.binding).sort();
+  expect(names(previews.kv_namespaces)).toEqual(names(production.kv_namespaces));
+  expect(Object.keys(previews.vars).sort()).toEqual(Object.keys(production.vars).sort());
+  expect(previews.kv_namespaces).toEqual([{ binding: "STATS", id: "1a417c7803394f70b6508d60040964fe" }]);
+  expect(previews.vars).toEqual({ ALLOWED_ORIGINS: "" });
+  expect(previews.limits).toEqual(config.limits);
+  expect(JSON.stringify(previews)).not.toMatch(/395ef8db3bd747869f1a8a6786238f14|marcopisco\.com/);
 });
 
 test("no secrets in vars or file text", async () => {
