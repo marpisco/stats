@@ -24,8 +24,9 @@ refreshes one JSON document in Workers KV (binding `STATS`, key `wakatime`); req
   the pull request. Its preview commands, kept in the Cloudflare settings, skip forks and Dependabot, and
   `SKIP_DEPENDENCY_INSTALL=1` there stops their code from running first: keep both, since builds hold a token that can
   change production. Published with
-  `bunx wrangler preview --env production`. Test data only: KV `stats-preview`, seeded once from production (previews run
-  no cron). A secret would be set with `wrangler preview base-config secret put <NAME> --env production`. A new binding
+  `bun run seed:preview && bunx wrangler preview --env production`. Test data only: KV `stats-preview`, which
+  `scripts/seed-preview.ts` overwrites with the test fixtures, redated, on every build (previews run no cron;
+  `--local`, `--dry-run`). A secret would be set with `wrangler preview base-config secret put <NAME> --env production`. A new binding
   must be added to `previews` too.
 - CORS echoes `Origin` only when it exactly matches `ALLOWED_ORIGINS`; when that is empty or unset the answer is `*` (the data is public).
 - Keep the caching rules in README (200 cached, 503/405 `no-store`). If a refresh fails, KV keeps the previous value.

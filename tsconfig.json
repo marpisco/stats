@@ -9,5 +9,5 @@
     "types": ["bun"],
     "lib": ["ES2022"]
   },
-  "include": ["src", "tests", "worker-configuration.d.ts"]
+  "include": ["src", "scripts", "tests", "worker-configuration.d.ts"]
 }
