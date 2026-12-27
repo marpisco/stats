@@ -32,7 +32,7 @@ test("production keeps the Worker name, zone route and no workers.dev", () => {
     { pattern: "api.marcopisco.com/wakatime*", zone_name: "marcopisco.com" },
   ]);
   expect(production.workers_dev).toBe(false);
-  expect(production.preview_urls).toBe(true); // approved previews only, see .github/workflows/preview.yml
+  expect(production.preview_urls).toBe(true); // branch previews
 });
 
 test("production repeats every non-inherited setting with the live values", () => {
