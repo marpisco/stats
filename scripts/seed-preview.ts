@@ -40,8 +40,9 @@ async function main(args: string[]): Promise<number> {
   if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")}`);
 
   const config: Config = JSON.parse(await Bun.file(new URL("../wrangler.jsonc", import.meta.url)).text());
+  // node, not bunx: in the Workers Builds image bunx splits arguments at their spaces
   const command = [
-    "bunx", "wrangler", "kv", "key", "put", KV_KEY, JSON.stringify(testPayload(new Date())),
+    "node", "node_modules/wrangler/bin/wrangler.js", "kv", "key", "put", KV_KEY, JSON.stringify(testPayload(new Date())),
     "--namespace-id", previewNamespaceId(config), args.includes("--local") ? "--local" : "--remote",
   ];
   if (args.includes("--dry-run")) {
